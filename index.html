@@ -304,16 +304,29 @@
     .lightbox-dialog:not([open]) { display: none; }
     .lightbox-dialog::backdrop { background: rgba(14,20,16,.82); backdrop-filter: blur(5px); }
     .lightbox-dialog .dialog-close { z-index: 10; }
-    .lightbox-img-wrap { width: 100%; height: clamp(260px, 54vh, 520px); max-height: 60vh; background: #0d130f; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; overflow: hidden; flex: 0 0 auto; touch-action: pan-y; transition: height .22s ease, max-height .22s ease; }
+    .lightbox-img-wrap { width: 100%; height: clamp(260px, 54vh, 520px); max-height: 60vh; background: #0d130f; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; overflow: hidden; flex: 0 0 auto; touch-action: pan-y; }
     #lightbox-img,
     .lightbox-img,
-    .lightbox-img-wrap img { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; display: block !important; margin: 0 auto !important; transition: transform .24s ease, opacity .2s; transform-origin: center center; cursor: zoom-in; -webkit-user-drag: none; }
-    .lightbox-img-wrap.is-zoomed { height: min(76vh, 720px); max-height: 78vh; touch-action: none; }
-    .lightbox-img-wrap.is-zoomed #lightbox-img { cursor: zoom-out; }
-    .lightbox-img-wrap.is-panning #lightbox-img { transition: opacity .2s; cursor: grabbing; }
+    .lightbox-img-wrap img { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; display: block !important; margin: 0 auto !important; transition: opacity .2s; cursor: zoom-in; -webkit-user-drag: none; }
     .lightbox-zoom-btn { position: absolute; right: 14px; bottom: 14px; padding: 5px 11px; border: 1px solid rgba(255,255,255,.35); border-radius: 9999px; background: rgba(18,26,20,.78); color: #fff; font-size: 11.5px; font-weight: 600; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 6; line-height: 1.2; cursor: pointer; transition: background .18s, border-color .18s; }
     .lightbox-zoom-btn:hover { background: rgba(30,44,34,.95); border-color: rgba(255,255,255,.72); }
-    .lightbox-zoom-btn.is-active { background: #fff8eb; border-color: #fff8eb; color: #24362a; }
+
+    /* 전체화면 사진 크게 보기 (한 화면에 사진 전체 표시) */
+    .photo-fullscreen-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: 100vw; max-height: 100dvh; margin: 0; padding: 0; border: 0; background: rgba(10, 14, 11, .95); color: #fff; overflow: hidden; }
+    .photo-fullscreen-dialog[open] { display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; }
+    .photo-fullscreen-dialog:not([open]) { display: none; }
+    .photo-fullscreen-dialog::backdrop { background: rgba(8, 12, 9, .92); }
+    .photo-fullscreen-stage { width: 100%; height: 100%; padding: 24px 64px 66px; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; overflow: hidden; cursor: zoom-out; }
+    .photo-fullscreen-img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; border-radius: 4px; box-shadow: 0 18px 60px rgba(0, 0, 0, .55); transition: transform .22s ease; transform-origin: center center; -webkit-user-drag: none; }
+    .photo-fullscreen-stage.is-detail-zoom { touch-action: none; cursor: grab; }
+    .photo-fullscreen-stage.is-detail-zoom.is-panning { cursor: grabbing; }
+    .photo-fullscreen-stage.is-detail-zoom.is-panning .photo-fullscreen-img { transition: none; }
+    .photo-fullscreen-close { position: fixed; top: 16px; right: 16px; z-index: 20; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; background: rgba(20, 28, 22, .75); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+    .photo-fullscreen-close:hover { background: rgba(255,255,255,.22); }
+    .photo-fullscreen-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 9999px; background: rgba(18, 26, 20, .84); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-size: 12px; color: rgba(255,255,255,.92); white-space: nowrap; }
+    .photo-fullscreen-btn { padding: 4px 11px; border: 1px solid rgba(255,255,255,.4); border-radius: 9999px; background: rgba(255,255,255,.12); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .photo-fullscreen-btn:hover { background: rgba(255,255,255,.24); }
+    .photo-fullscreen-btn.is-active { background: #fff8eb; border-color: #fff8eb; color: #24362a; }
     .lightbox-nav-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; background: rgba(20,28,22,.65); color: #fff; font-size: 26px; cursor: pointer; display: grid; place-items: center; transition: background .2s, transform .2s; z-index: 5; line-height: 1; }
     .lightbox-nav-btn:hover { background: rgba(20,28,22,.92); transform: translateY(-50%) scale(1.08); }
     .lightbox-nav-btn.prev { left: 12px; }
@@ -428,6 +441,7 @@
       .lightbox-img-wrap { height: clamp(260px, 56vh, 440px); }
       .lightbox-body { padding: 14px 16px 16px; }
       .lightbox-caption { font-size: 14px; }
+      .photo-fullscreen-stage { padding: 16px 12px 64px; }
     }
     @media (max-height: 540px) {
       .lightbox-img-wrap { height: 50vh; min-height: 160px; }
@@ -831,7 +845,7 @@
       <button type="button" class="lightbox-nav-btn next" id="lightbox-next" aria-label="다음 사진" hidden>›</button>
       <div class="lightbox-counter" id="lightbox-counter" hidden>1 / 1</div>
       <div class="lightbox-dots" id="lightbox-dots" hidden></div>
-      <button type="button" class="lightbox-zoom-btn" id="lightbox-zoom-btn" aria-label="사진 확대 또는 축소">🔍 확대</button>
+      <button type="button" class="lightbox-zoom-btn" id="lightbox-zoom-btn" aria-label="사진 전체화면 크게 보기">🔍 크게 보기</button>
     </div>
     <div class="lightbox-body">
       <p class="lightbox-caption" id="lightbox-caption"></p>
@@ -864,6 +878,21 @@
           </div>
         </form>
       </section>
+    </div>
+  </dialog>
+
+  <!-- 여행의 한 컷 전체화면 크게 보기 -->
+  <dialog class="photo-fullscreen-dialog" id="photo-fullscreen-dialog" aria-label="사진 전체화면 크게 보기">
+    <button class="photo-fullscreen-close" id="photo-fullscreen-close" type="button" aria-label="전체화면 닫기">×</button>
+    <div class="photo-fullscreen-stage" id="photo-fullscreen-stage">
+      <img id="photo-fullscreen-img" class="photo-fullscreen-img" src="" alt="여행의 한 컷 크게 보기" draggable="false">
+      <button type="button" class="lightbox-nav-btn prev" id="photo-fullscreen-prev" aria-label="이전 사진" hidden>‹</button>
+      <button type="button" class="lightbox-nav-btn next" id="photo-fullscreen-next" aria-label="다음 사진" hidden>›</button>
+    </div>
+    <div class="photo-fullscreen-bar">
+      <span id="photo-fullscreen-counter" hidden>1 / 1</span>
+      <button type="button" class="photo-fullscreen-btn" id="photo-fullscreen-detail-zoom">🔍 2배 더 확대</button>
+      <button type="button" class="photo-fullscreen-btn" id="photo-fullscreen-exit">원래대로</button>
     </div>
   </dialog>
 
@@ -2439,194 +2468,274 @@
       });
     }
 
+    function getCurrentMomentImages() {
+      if (!currentLightboxMoment) return [];
+      return Array.isArray(currentLightboxMoment.images) && currentLightboxMoment.images.length > 0
+        ? currentLightboxMoment.images
+        : [currentLightboxMoment.imageData];
+    }
+
+    function syncLightboxPhotoDisplay() {
+      const images = getCurrentMomentImages();
+      if (images.length === 0) return;
+      const src = images[currentLightboxImgIndex];
+      const alt = (currentLightboxMoment && currentLightboxMoment.caption) || '여행의 한 컷';
+      lightboxImg.src = src;
+      lightboxImg.alt = alt;
+      lightboxCounter.textContent = `${currentLightboxImgIndex + 1} / ${images.length}`;
+      lightboxDots.querySelectorAll('.lightbox-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === currentLightboxImgIndex);
+      });
+      if (photoFullscreenImg) {
+        photoFullscreenImg.src = src;
+        photoFullscreenImg.alt = alt;
+      }
+      if (photoFullscreenCounter) {
+        photoFullscreenCounter.hidden = images.length <= 1;
+        photoFullscreenCounter.textContent = `${currentLightboxImgIndex + 1} / ${images.length}`;
+      }
+      if (photoFullscreenPrev) photoFullscreenPrev.hidden = images.length <= 1;
+      if (photoFullscreenNext) photoFullscreenNext.hidden = images.length <= 1;
+    }
+
+    function stepLightboxPhoto(delta) {
+      const images = getCurrentMomentImages();
+      if (images.length <= 1) return;
+      resetFullscreenDetailZoom();
+      currentLightboxImgIndex = (currentLightboxImgIndex + delta + images.length) % images.length;
+      syncLightboxPhotoDisplay();
+    }
+
     if (lightboxPrev) {
       lightboxPrev.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!currentLightboxMoment) return;
-        resetLightboxZoom();
-        const images = Array.isArray(currentLightboxMoment.images) && currentLightboxMoment.images.length > 0
-          ? currentLightboxMoment.images
-          : [currentLightboxMoment.imageData];
-        currentLightboxImgIndex = (currentLightboxImgIndex - 1 + images.length) % images.length;
-        lightboxImg.src = images[currentLightboxImgIndex];
-        lightboxCounter.textContent = `${currentLightboxImgIndex + 1} / ${images.length}`;
-        lightboxDots.querySelectorAll('.lightbox-dot').forEach((dot, idx) => {
-          dot.classList.toggle('active', idx === currentLightboxImgIndex);
-        });
+        stepLightboxPhoto(-1);
       });
     }
 
     if (lightboxNext) {
       lightboxNext.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!currentLightboxMoment) return;
-        resetLightboxZoom();
-        const images = Array.isArray(currentLightboxMoment.images) && currentLightboxMoment.images.length > 0
-          ? currentLightboxMoment.images
-          : [currentLightboxMoment.imageData];
-        currentLightboxImgIndex = (currentLightboxImgIndex + 1) % images.length;
-        lightboxImg.src = images[currentLightboxImgIndex];
-        lightboxCounter.textContent = `${currentLightboxImgIndex + 1} / ${images.length}`;
-        lightboxDots.querySelectorAll('.lightbox-dot').forEach((dot, idx) => {
-          dot.classList.toggle('active', idx === currentLightboxImgIndex);
-        });
+        stepLightboxPhoto(1);
       });
     }
 
     document.addEventListener('keydown', (e) => {
-      if (!lightboxDialog || !lightboxDialog.open) return;
+      const viewerOpen = (photoFullscreenDialog && photoFullscreenDialog.open) || (lightboxDialog && lightboxDialog.open);
+      if (!viewerOpen) return;
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
       if (e.key === 'ArrowLeft') {
-        lightboxPrev?.click();
+        stepLightboxPhoto(-1);
       } else if (e.key === 'ArrowRight') {
-        lightboxNext?.click();
+        stepLightboxPhoto(1);
       }
     });
 
-    // 라이트박스 이미지 클릭 확대/축소 + 확대 상태 드래그 이동 + 스와이프 전환
-    const LIGHTBOX_ZOOM_SCALE = 2.2;
+    // 전체화면 사진 크게 보기 (한 화면에 전체 표시) + 선택적 2배 확대/드래그
+    const DETAIL_ZOOM_SCALE = 2.0;
     const lightboxImgWrap = document.querySelector('#lightbox-img-wrap');
     const lightboxZoomBtn = document.querySelector('#lightbox-zoom-btn');
-    let lightboxZoomed = false;
-    let zoomOffsetX = 0;
-    let zoomOffsetY = 0;
+    const photoFullscreenDialog = document.querySelector('#photo-fullscreen-dialog');
+    const photoFullscreenStage = document.querySelector('#photo-fullscreen-stage');
+    const photoFullscreenImg = document.querySelector('#photo-fullscreen-img');
+    const photoFullscreenClose = document.querySelector('#photo-fullscreen-close');
+    const photoFullscreenExit = document.querySelector('#photo-fullscreen-exit');
+    const photoFullscreenPrev = document.querySelector('#photo-fullscreen-prev');
+    const photoFullscreenNext = document.querySelector('#photo-fullscreen-next');
+    const photoFullscreenCounter = document.querySelector('#photo-fullscreen-counter');
+    const photoFullscreenDetailZoom = document.querySelector('#photo-fullscreen-detail-zoom');
 
-    function clampZoomOffset(x, y) {
-      if (!lightboxImgWrap) return { x: 0, y: 0 };
-      const rect = lightboxImgWrap.getBoundingClientRect();
-      const maxX = (rect.width * (LIGHTBOX_ZOOM_SCALE - 1)) / 2;
-      const maxY = (rect.height * (LIGHTBOX_ZOOM_SCALE - 1)) / 2;
+    let fullscreenDetailZoomed = false;
+    let detailOffsetX = 0;
+    let detailOffsetY = 0;
+
+    function clampDetailOffset(x, y) {
+      if (!photoFullscreenImg) return { x: 0, y: 0 };
+      const maxX = (photoFullscreenImg.clientWidth * (DETAIL_ZOOM_SCALE - 1)) / 2;
+      const maxY = (photoFullscreenImg.clientHeight * (DETAIL_ZOOM_SCALE - 1)) / 2;
       return {
         x: Math.max(-maxX, Math.min(maxX, x)),
         y: Math.max(-maxY, Math.min(maxY, y)),
       };
     }
 
-    function applyLightboxZoomTransform() {
-      if (!lightboxImg || !lightboxImgWrap) return;
-      if (lightboxZoomed) {
-        lightboxImg.style.transform = `translate(${zoomOffsetX}px, ${zoomOffsetY}px) scale(${LIGHTBOX_ZOOM_SCALE})`;
-        lightboxImgWrap.classList.add('is-zoomed');
-        if (lightboxZoomBtn) {
-          lightboxZoomBtn.textContent = '🔍 축소';
-          lightboxZoomBtn.classList.add('is-active');
+    function applyFullscreenDetailZoom() {
+      if (!photoFullscreenImg || !photoFullscreenStage) return;
+      if (fullscreenDetailZoomed) {
+        photoFullscreenImg.style.transform = `translate(${detailOffsetX}px, ${detailOffsetY}px) scale(${DETAIL_ZOOM_SCALE})`;
+        photoFullscreenStage.classList.add('is-detail-zoom');
+        if (photoFullscreenDetailZoom) {
+          photoFullscreenDetailZoom.textContent = '화면 맞춤';
+          photoFullscreenDetailZoom.classList.add('is-active');
         }
       } else {
-        lightboxImg.style.transform = '';
-        lightboxImgWrap.classList.remove('is-zoomed', 'is-panning');
-        if (lightboxZoomBtn) {
-          lightboxZoomBtn.textContent = '🔍 확대';
-          lightboxZoomBtn.classList.remove('is-active');
+        photoFullscreenImg.style.transform = '';
+        photoFullscreenStage.classList.remove('is-detail-zoom', 'is-panning');
+        if (photoFullscreenDetailZoom) {
+          photoFullscreenDetailZoom.textContent = '🔍 2배 더 확대';
+          photoFullscreenDetailZoom.classList.remove('is-active');
         }
       }
+    }
+
+    function resetFullscreenDetailZoom() {
+      fullscreenDetailZoomed = false;
+      detailOffsetX = 0;
+      detailOffsetY = 0;
+      applyFullscreenDetailZoom();
     }
 
     function resetLightboxZoom() {
-      lightboxZoomed = false;
-      zoomOffsetX = 0;
-      zoomOffsetY = 0;
-      applyLightboxZoomTransform();
+      resetFullscreenDetailZoom();
     }
 
-    function toggleLightboxZoom(clientX = null, clientY = null) {
-      if (lightboxZoomed) {
-        resetLightboxZoom();
-        return;
-      }
-      lightboxZoomed = true;
-      if (clientX !== null && clientY !== null && lightboxImgWrap) {
-        const rect = lightboxImgWrap.getBoundingClientRect();
-        const relX = clientX - (rect.left + rect.width / 2);
-        const relY = clientY - (rect.top + rect.height / 2);
-        const clamped = clampZoomOffset(-relX * (LIGHTBOX_ZOOM_SCALE - 1), -relY * (LIGHTBOX_ZOOM_SCALE - 1));
-        zoomOffsetX = clamped.x;
-        zoomOffsetY = clamped.y;
-      } else {
-        zoomOffsetX = 0;
-        zoomOffsetY = 0;
-      }
-      applyLightboxZoomTransform();
+    function openPhotoFullscreen() {
+      if (!photoFullscreenDialog || !currentLightboxMoment) return;
+      resetFullscreenDetailZoom();
+      syncLightboxPhotoDisplay();
+      openModal(photoFullscreenDialog);
     }
 
     if (lightboxZoomBtn) {
       lightboxZoomBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        toggleLightboxZoom();
+        openPhotoFullscreen();
       });
     }
 
-    if (lightboxDialog) {
-      lightboxDialog.addEventListener('close', resetLightboxZoom);
+    if (photoFullscreenClose) {
+      photoFullscreenClose.addEventListener('click', () => photoFullscreenDialog?.close());
+    }
+    if (photoFullscreenExit) {
+      photoFullscreenExit.addEventListener('click', () => photoFullscreenDialog?.close());
+    }
+    if (photoFullscreenPrev) {
+      photoFullscreenPrev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepLightboxPhoto(-1);
+      });
+    }
+    if (photoFullscreenNext) {
+      photoFullscreenNext.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepLightboxPhoto(1);
+      });
+    }
+    if (photoFullscreenDetailZoom) {
+      photoFullscreenDetailZoom.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fullscreenDetailZoomed = !fullscreenDetailZoomed;
+        detailOffsetX = 0;
+        detailOffsetY = 0;
+        applyFullscreenDetailZoom();
+      });
+    }
+    if (photoFullscreenDialog) {
+      photoFullscreenDialog.addEventListener('close', resetFullscreenDetailZoom);
     }
 
+    // 댓글 팝업 사진 영역: 클릭하면 전체화면 크게 보기 / 좌우 스와이프하면 이전·다음 사진
     if (lightboxImgWrap && lightboxImg) {
-      let pointerActive = false;
-      let pointerId = null;
-      let startX = 0;
-      let startY = 0;
-      let startOffsetX = 0;
-      let startOffsetY = 0;
-      let movedDistance = 0;
+      let wrapStartX = 0;
+      let wrapStartY = 0;
+      let wrapPointerId = null;
+      let wrapActive = false;
 
       lightboxImg.addEventListener('dragstart', (e) => e.preventDefault());
 
       lightboxImgWrap.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        pointerActive = true;
-        pointerId = e.pointerId;
-        startX = e.clientX;
-        startY = e.clientY;
-        startOffsetX = zoomOffsetX;
-        startOffsetY = zoomOffsetY;
-        movedDistance = 0;
-        if (lightboxZoomed) {
-          lightboxImgWrap.classList.add('is-panning');
-          try { lightboxImgWrap.setPointerCapture(pointerId); } catch {}
+        wrapActive = true;
+        wrapPointerId = e.pointerId;
+        wrapStartX = e.clientX;
+        wrapStartY = e.clientY;
+      });
+
+      lightboxImgWrap.addEventListener('pointerup', (e) => {
+        if (!wrapActive || e.pointerId !== wrapPointerId) return;
+        wrapActive = false;
+        const dx = e.clientX - wrapStartX;
+        const dy = e.clientY - wrapStartY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) {
+          openPhotoFullscreen();
+        } else if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          stepLightboxPhoto(dx > 0 ? -1 : 1);
         }
       });
 
-      lightboxImgWrap.addEventListener('pointermove', (e) => {
-        if (!pointerActive || e.pointerId !== pointerId) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        movedDistance = Math.max(movedDistance, Math.hypot(dx, dy));
-        if (lightboxZoomed) {
-          const clamped = clampZoomOffset(startOffsetX + dx, startOffsetY + dy);
-          zoomOffsetX = clamped.x;
-          zoomOffsetY = clamped.y;
-          lightboxImg.style.transform = `translate(${zoomOffsetX}px, ${zoomOffsetY}px) scale(${LIGHTBOX_ZOOM_SCALE})`;
+      lightboxImgWrap.addEventListener('pointercancel', () => { wrapActive = false; });
+    }
+
+    // 전체화면 사진 영역: 클릭하면 원래대로 닫기 (2배 확대 중이면 드래그 이동 / 클릭 시 화면 맞춤)
+    if (photoFullscreenStage && photoFullscreenImg) {
+      let fsActive = false;
+      let fsPointerId = null;
+      let fsStartX = 0;
+      let fsStartY = 0;
+      let fsStartOffsetX = 0;
+      let fsStartOffsetY = 0;
+      let fsMoved = 0;
+
+      photoFullscreenImg.addEventListener('dragstart', (e) => e.preventDefault());
+
+      photoFullscreenStage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        fsActive = true;
+        fsPointerId = e.pointerId;
+        fsStartX = e.clientX;
+        fsStartY = e.clientY;
+        fsStartOffsetX = detailOffsetX;
+        fsStartOffsetY = detailOffsetY;
+        fsMoved = 0;
+        if (fullscreenDetailZoomed) {
+          photoFullscreenStage.classList.add('is-panning');
+          try { photoFullscreenStage.setPointerCapture(fsPointerId); } catch {}
         }
       });
 
-      function endPointer(e, canceled = false) {
-        if (!pointerActive || e.pointerId !== pointerId) return;
-        pointerActive = false;
-        lightboxImgWrap.classList.remove('is-panning');
-        try { lightboxImgWrap.releasePointerCapture(pointerId); } catch {}
+      photoFullscreenStage.addEventListener('pointermove', (e) => {
+        if (!fsActive || e.pointerId !== fsPointerId) return;
+        const dx = e.clientX - fsStartX;
+        const dy = e.clientY - fsStartY;
+        fsMoved = Math.max(fsMoved, Math.hypot(dx, dy));
+        if (fullscreenDetailZoomed) {
+          const clamped = clampDetailOffset(fsStartOffsetX + dx, fsStartOffsetY + dy);
+          detailOffsetX = clamped.x;
+          detailOffsetY = clamped.y;
+          photoFullscreenImg.style.transform = `translate(${detailOffsetX}px, ${detailOffsetY}px) scale(${DETAIL_ZOOM_SCALE})`;
+        }
+      });
+
+      function endFullscreenPointer(e, canceled = false) {
+        if (!fsActive || e.pointerId !== fsPointerId) return;
+        fsActive = false;
+        photoFullscreenStage.classList.remove('is-panning');
+        try { photoFullscreenStage.releasePointerCapture(fsPointerId); } catch {}
         if (canceled) return;
 
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        const totalMove = Math.max(movedDistance, Math.hypot(dx, dy));
-
-        if (totalMove < 10) {
-          toggleLightboxZoom(e.clientX, e.clientY);
-        } else if (!lightboxZoomed && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-          if (dx > 0) {
-            lightboxPrev?.click();
+        const dx = e.clientX - fsStartX;
+        const dy = e.clientY - fsStartY;
+        const total = Math.max(fsMoved, Math.hypot(dx, dy));
+        if (total < 10) {
+          if (fullscreenDetailZoomed) {
+            resetFullscreenDetailZoom();
           } else {
-            lightboxNext?.click();
+            photoFullscreenDialog?.close();
           }
+        } else if (!fullscreenDetailZoomed && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          stepLightboxPhoto(dx > 0 ? -1 : 1);
         }
       }
 
-      lightboxImgWrap.addEventListener('pointerup', (e) => endPointer(e, false));
-      lightboxImgWrap.addEventListener('pointercancel', (e) => endPointer(e, true));
+      photoFullscreenStage.addEventListener('pointerup', (e) => endFullscreenPointer(e, false));
+      photoFullscreenStage.addEventListener('pointercancel', (e) => endFullscreenPointer(e, true));
       window.addEventListener('pointerup', (e) => {
-        if (pointerActive && e.pointerId === pointerId) {
-          endPointer(e, true);
+        if (fsActive && e.pointerId === fsPointerId) {
+          endFullscreenPointer(e, true);
         }
       });
     }
@@ -2817,14 +2926,13 @@
       });
     });
 
-    // 초기 화면 설정 및 최상단 고정
+    // 초기 화면은 항상 첫페이지(홈)로 시작하고 기존 URL 해시는 정리
     if ('scrollRestoration' in history) {
       history.scrollRestoration = 'manual';
     }
-    const initialView = hashToView[window.location.hash] || 'home';
-    applyView(initialView);
+    applyView('home');
     if (window.history && window.history.replaceState) {
-      window.history.replaceState({ view: initialView }, '', window.location.pathname + window.location.search);
+      window.history.replaceState({ view: 'home' }, '', window.location.pathname + window.location.search);
     }
     window.addEventListener('scroll', () => {
       if (window.scrollY > 10) {
