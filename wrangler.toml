@@ -1,0 +1,13 @@
+name = "fukuoka-travel-board"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fukuoka-db"
+database_id = "0b5d1b5f-014e-4fd2-bd05-12b721b163ae"
