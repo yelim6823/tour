@@ -304,10 +304,16 @@
     .lightbox-dialog:not([open]) { display: none; }
     .lightbox-dialog::backdrop { background: rgba(14,20,16,.82); backdrop-filter: blur(5px); }
     .lightbox-dialog .dialog-close { z-index: 10; }
-    .lightbox-img-wrap { width: 100%; height: clamp(260px, 54vh, 520px); max-height: 60vh; background: #0d130f; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; overflow: hidden; flex: 0 0 auto; }
+    .lightbox-img-wrap { width: 100%; height: clamp(260px, 54vh, 520px); max-height: 60vh; background: #0d130f; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; overflow: hidden; flex: 0 0 auto; touch-action: pan-y; }
     #lightbox-img,
     .lightbox-img,
-    .lightbox-img-wrap img { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; display: block !important; margin: 0 auto !important; transition: opacity .2s; }
+    .lightbox-img-wrap img { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; display: block !important; margin: 0 auto !important; transition: transform .24s ease, opacity .2s; transform-origin: center center; cursor: zoom-in; -webkit-user-drag: none; }
+    .lightbox-img-wrap.is-zoomed { touch-action: none; }
+    .lightbox-img-wrap.is-zoomed #lightbox-img { cursor: zoom-out; }
+    .lightbox-img-wrap.is-panning #lightbox-img { transition: opacity .2s; cursor: grabbing; }
+    .lightbox-zoom-btn { position: absolute; right: 14px; bottom: 14px; padding: 5px 11px; border: 1px solid rgba(255,255,255,.35); border-radius: 9999px; background: rgba(18,26,20,.78); color: #fff; font-size: 11.5px; font-weight: 600; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 6; line-height: 1.2; cursor: pointer; transition: background .18s, border-color .18s; }
+    .lightbox-zoom-btn:hover { background: rgba(30,44,34,.95); border-color: rgba(255,255,255,.72); }
+    .lightbox-zoom-btn.is-active { background: #fff8eb; border-color: #fff8eb; color: #24362a; }
     .lightbox-nav-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; background: rgba(20,28,22,.65); color: #fff; font-size: 26px; cursor: pointer; display: grid; place-items: center; transition: background .2s, transform .2s; z-index: 5; line-height: 1; }
     .lightbox-nav-btn:hover { background: rgba(20,28,22,.92); transform: translateY(-50%) scale(1.08); }
     .lightbox-nav-btn.prev { left: 12px; }
@@ -820,11 +826,12 @@
   <dialog class="lightbox-dialog" id="moment-lightbox-dialog" aria-labelledby="lightbox-caption">
     <button class="dialog-close" id="lightbox-close" type="button" aria-label="사진 닫기">×</button>
     <div class="lightbox-img-wrap" id="lightbox-img-wrap">
-      <img id="lightbox-img" class="lightbox-img" src="" alt="여행의 한 컷">
+      <img id="lightbox-img" class="lightbox-img" src="" alt="여행의 한 컷" draggable="false">
       <button type="button" class="lightbox-nav-btn prev" id="lightbox-prev" aria-label="이전 사진" hidden>‹</button>
       <button type="button" class="lightbox-nav-btn next" id="lightbox-next" aria-label="다음 사진" hidden>›</button>
       <div class="lightbox-counter" id="lightbox-counter" hidden>1 / 1</div>
       <div class="lightbox-dots" id="lightbox-dots" hidden></div>
+      <button type="button" class="lightbox-zoom-btn" id="lightbox-zoom-btn" aria-label="사진 확대 또는 축소">🔍 확대</button>
     </div>
     <div class="lightbox-body">
       <p class="lightbox-caption" id="lightbox-caption"></p>
@@ -2308,6 +2315,7 @@
       currentLightboxImgIndex = startIndex >= 0 && startIndex < images.length ? startIndex : 0;
 
       function updateLightboxView() {
+        resetLightboxZoom();
         lightboxImg.src = images[currentLightboxImgIndex];
         lightboxImg.alt = moment.caption || '여행의 한 컷';
         lightboxCounter.textContent = `${currentLightboxImgIndex + 1} / ${images.length}`;
@@ -2435,6 +2443,7 @@
       lightboxPrev.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!currentLightboxMoment) return;
+        resetLightboxZoom();
         const images = Array.isArray(currentLightboxMoment.images) && currentLightboxMoment.images.length > 0
           ? currentLightboxMoment.images
           : [currentLightboxMoment.imageData];
@@ -2451,6 +2460,7 @@
       lightboxNext.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!currentLightboxMoment) return;
+        resetLightboxZoom();
         const images = Array.isArray(currentLightboxMoment.images) && currentLightboxMoment.images.length > 0
           ? currentLightboxMoment.images
           : [currentLightboxMoment.imageData];
@@ -2474,21 +2484,146 @@
       }
     });
 
-    let touchStartX = 0;
+    // 라이트박스 이미지 클릭 확대/축소 + 확대 상태 드래그 이동 + 스와이프 전환
+    const LIGHTBOX_ZOOM_SCALE = 2.2;
     const lightboxImgWrap = document.querySelector('#lightbox-img-wrap');
-    if (lightboxImgWrap) {
-      lightboxImgWrap.addEventListener('touchstart', (e) => {
-        touchStartX = e.changedTouches[0].screenX;
-      }, { passive: true });
-      lightboxImgWrap.addEventListener('touchend', (e) => {
-        const touchEndX = e.changedTouches[0].screenX;
-        const diff = touchEndX - touchStartX;
-        if (diff > 45) {
-          lightboxPrev?.click();
-        } else if (diff < -45) {
-          lightboxNext?.click();
+    const lightboxZoomBtn = document.querySelector('#lightbox-zoom-btn');
+    let lightboxZoomed = false;
+    let zoomOffsetX = 0;
+    let zoomOffsetY = 0;
+
+    function clampZoomOffset(x, y) {
+      if (!lightboxImgWrap) return { x: 0, y: 0 };
+      const rect = lightboxImgWrap.getBoundingClientRect();
+      const maxX = (rect.width * (LIGHTBOX_ZOOM_SCALE - 1)) / 2;
+      const maxY = (rect.height * (LIGHTBOX_ZOOM_SCALE - 1)) / 2;
+      return {
+        x: Math.max(-maxX, Math.min(maxX, x)),
+        y: Math.max(-maxY, Math.min(maxY, y)),
+      };
+    }
+
+    function applyLightboxZoomTransform() {
+      if (!lightboxImg || !lightboxImgWrap) return;
+      if (lightboxZoomed) {
+        lightboxImg.style.transform = `translate(${zoomOffsetX}px, ${zoomOffsetY}px) scale(${LIGHTBOX_ZOOM_SCALE})`;
+        lightboxImgWrap.classList.add('is-zoomed');
+        if (lightboxZoomBtn) {
+          lightboxZoomBtn.textContent = '🔍 축소';
+          lightboxZoomBtn.classList.add('is-active');
         }
-      }, { passive: true });
+      } else {
+        lightboxImg.style.transform = '';
+        lightboxImgWrap.classList.remove('is-zoomed', 'is-panning');
+        if (lightboxZoomBtn) {
+          lightboxZoomBtn.textContent = '🔍 확대';
+          lightboxZoomBtn.classList.remove('is-active');
+        }
+      }
+    }
+
+    function resetLightboxZoom() {
+      lightboxZoomed = false;
+      zoomOffsetX = 0;
+      zoomOffsetY = 0;
+      applyLightboxZoomTransform();
+    }
+
+    function toggleLightboxZoom(clientX = null, clientY = null) {
+      if (lightboxZoomed) {
+        resetLightboxZoom();
+        return;
+      }
+      lightboxZoomed = true;
+      if (clientX !== null && clientY !== null && lightboxImgWrap) {
+        const rect = lightboxImgWrap.getBoundingClientRect();
+        const relX = clientX - (rect.left + rect.width / 2);
+        const relY = clientY - (rect.top + rect.height / 2);
+        const clamped = clampZoomOffset(-relX * (LIGHTBOX_ZOOM_SCALE - 1), -relY * (LIGHTBOX_ZOOM_SCALE - 1));
+        zoomOffsetX = clamped.x;
+        zoomOffsetY = clamped.y;
+      } else {
+        zoomOffsetX = 0;
+        zoomOffsetY = 0;
+      }
+      applyLightboxZoomTransform();
+    }
+
+    if (lightboxZoomBtn) {
+      lightboxZoomBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleLightboxZoom();
+      });
+    }
+
+    if (lightboxDialog) {
+      lightboxDialog.addEventListener('close', resetLightboxZoom);
+    }
+
+    if (lightboxImgWrap && lightboxImg) {
+      let pointerActive = false;
+      let pointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let startOffsetX = 0;
+      let startOffsetY = 0;
+      let movedDistance = 0;
+
+      lightboxImg.addEventListener('dragstart', (e) => e.preventDefault());
+
+      lightboxImgWrap.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        pointerActive = true;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        startOffsetX = zoomOffsetX;
+        startOffsetY = zoomOffsetY;
+        movedDistance = 0;
+        if (lightboxZoomed) {
+          lightboxImgWrap.classList.add('is-panning');
+          try { lightboxImgWrap.setPointerCapture(pointerId); } catch {}
+        }
+      });
+
+      lightboxImgWrap.addEventListener('pointermove', (e) => {
+        if (!pointerActive || e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        movedDistance = Math.max(movedDistance, Math.hypot(dx, dy));
+        if (lightboxZoomed) {
+          const clamped = clampZoomOffset(startOffsetX + dx, startOffsetY + dy);
+          zoomOffsetX = clamped.x;
+          zoomOffsetY = clamped.y;
+          lightboxImg.style.transform = `translate(${zoomOffsetX}px, ${zoomOffsetY}px) scale(${LIGHTBOX_ZOOM_SCALE})`;
+        }
+      });
+
+      function endPointer(e, canceled = false) {
+        if (!pointerActive || e.pointerId !== pointerId) return;
+        pointerActive = false;
+        lightboxImgWrap.classList.remove('is-panning');
+        try { lightboxImgWrap.releasePointerCapture(pointerId); } catch {}
+        if (canceled) return;
+
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const totalMove = Math.max(movedDistance, Math.hypot(dx, dy));
+
+        if (totalMove < 10) {
+          toggleLightboxZoom(e.clientX, e.clientY);
+        } else if (!lightboxZoomed && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx > 0) {
+            lightboxPrev?.click();
+          } else {
+            lightboxNext?.click();
+          }
+        }
+      }
+
+      lightboxImgWrap.addEventListener('pointerup', (e) => endPointer(e, false));
+      lightboxImgWrap.addEventListener('pointercancel', (e) => endPointer(e, true));
     }
 
     async function loadMoments() {
