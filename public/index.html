@@ -304,11 +304,11 @@
     .lightbox-dialog:not([open]) { display: none; }
     .lightbox-dialog::backdrop { background: rgba(14,20,16,.82); backdrop-filter: blur(5px); }
     .lightbox-dialog .dialog-close { z-index: 10; }
-    .lightbox-img-wrap { width: 100%; height: clamp(260px, 54vh, 520px); max-height: 60vh; background: #0d130f; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; overflow: hidden; flex: 0 0 auto; touch-action: pan-y; }
+    .lightbox-img-wrap { width: 100%; height: clamp(260px, 54vh, 520px); max-height: 60vh; background: #0d130f; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; overflow: hidden; flex: 0 0 auto; touch-action: pan-y; transition: height .22s ease, max-height .22s ease; }
     #lightbox-img,
     .lightbox-img,
     .lightbox-img-wrap img { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; object-position: center !important; display: block !important; margin: 0 auto !important; transition: transform .24s ease, opacity .2s; transform-origin: center center; cursor: zoom-in; -webkit-user-drag: none; }
-    .lightbox-img-wrap.is-zoomed { touch-action: none; }
+    .lightbox-img-wrap.is-zoomed { height: min(76vh, 720px); max-height: 78vh; touch-action: none; }
     .lightbox-img-wrap.is-zoomed #lightbox-img { cursor: zoom-out; }
     .lightbox-img-wrap.is-panning #lightbox-img { transition: opacity .2s; cursor: grabbing; }
     .lightbox-zoom-btn { position: absolute; right: 14px; bottom: 14px; padding: 5px 11px; border: 1px solid rgba(255,255,255,.35); border-radius: 9999px; background: rgba(18,26,20,.78); color: #fff; font-size: 11.5px; font-weight: 600; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 6; line-height: 1.2; cursor: pointer; transition: background .18s, border-color .18s; }
@@ -2624,6 +2624,11 @@
 
       lightboxImgWrap.addEventListener('pointerup', (e) => endPointer(e, false));
       lightboxImgWrap.addEventListener('pointercancel', (e) => endPointer(e, true));
+      window.addEventListener('pointerup', (e) => {
+        if (pointerActive && e.pointerId === pointerId) {
+          endPointer(e, true);
+        }
+      });
     }
 
     async function loadMoments() {
