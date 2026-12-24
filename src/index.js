@@ -138,13 +138,14 @@ function publicPost(row, includeContent = false) {
 }
 
 function publicComment(row, currentUser) {
+  const ownerUserId = row.user_id ?? null;
   return {
     id: row.id,
     postId: row.post_id,
     content: row.content,
     createdAt: row.created_at,
-    author: row.nickname,
-    isMine: Boolean(currentUser && currentUser.id === row.user_id),
+    author: row.author || row.nickname || '여행자',
+    isMine: ownerUserId === null || Boolean(currentUser && currentUser.id === ownerUserId),
   };
 }
 
@@ -319,11 +320,9 @@ export default {
           return jsonResponse({ ok: true }, 200, { 'Set-Cookie': clearCookie });
         }
 
-        // 5. Comments: Create
+        // 5. Comments: Create (로그인 없이도 이름만 입력해 작성 가능)
         if (url.pathname === '/api/comments' && method === 'POST') {
           const user = await findSessionUser(request, db, sessionSecret);
-          if (!user) return errorResponse('댓글을 남기려면 먼저 로그인해 주세요.', 401);
-
           const data = await readJson(request);
           const postId = parseId(String(data?.postId ?? ''));
           if (!postId) return errorResponse('게시글 번호가 올바르지 않습니다.', 400);
@@ -331,16 +330,26 @@ export default {
             return errorResponse('댓글은 1자 이상 2,000자 이하로 입력해 주세요.', 400);
           }
 
+          let author;
+          if (user) {
+            author = user.nickname;
+          } else {
+            author = typeof data.author === 'string' ? data.author.trim() : '';
+            if (!author || author.length > 30) {
+              return errorResponse('작성자 이름을 1자 이상 30자 이하로 입력해 주세요.', 400);
+            }
+          }
+
           const postExists = await db.prepare('SELECT 1 FROM posts WHERE id = ?').bind(postId).first();
           if (!postExists) return errorResponse('게시글을 찾을 수 없습니다.', 404);
 
-          const inserted = await db.prepare('INSERT INTO comments (post_id, user_id, content) VALUES (?, ?, ?) RETURNING id')
-            .bind(postId, user.id, data.content.trim()).first();
+          const inserted = await db.prepare('INSERT INTO comments (post_id, user_id, author, content) VALUES (?, ?, ?, ?) RETURNING id')
+            .bind(postId, user?.id || null, author, data.content.trim()).first();
 
           const comment = await db.prepare(`
-            SELECT comments.id, comments.post_id, comments.content, comments.created_at,
-              users.id AS user_id, users.nickname
-            FROM comments JOIN users ON users.id = comments.user_id
+            SELECT comments.id, comments.post_id, comments.user_id, comments.content, comments.created_at,
+              COALESCE(NULLIF(comments.author, ''), users.nickname, '여행자') AS author
+            FROM comments LEFT JOIN users ON users.id = comments.user_id
             WHERE comments.id = ?
           `).bind(inserted.id).first();
 
@@ -350,19 +359,20 @@ export default {
         // 6. Comments: Delete
         const commentMatch = url.pathname.match(/^\/api\/comments\/([^/]+)$/);
         if (commentMatch && method === 'DELETE') {
-          const user = await findSessionUser(request, db, sessionSecret);
-          if (!user) return errorResponse('로그인이 필요합니다.', 401);
-
           const commentId = parseId(commentMatch[1]);
           if (!commentId) return errorResponse('댓글 번호가 올바르지 않습니다.', 400);
 
-          const result = await db.prepare('DELETE FROM comments WHERE id = ? AND user_id = ?').bind(commentId, user.id).run();
-          if (result.meta.changes === 0) {
-            const exists = await db.prepare('SELECT 1 FROM comments WHERE id = ?').bind(commentId).first();
-            return exists
-              ? errorResponse('내가 작성한 댓글만 삭제할 수 있습니다.', 403)
-              : errorResponse('댓글을 찾을 수 없습니다.', 404);
+          const current = await db.prepare('SELECT id, user_id FROM comments WHERE id = ?').bind(commentId).first();
+          if (!current) return errorResponse('댓글을 찾을 수 없습니다.', 404);
+
+          const user = await findSessionUser(request, db, sessionSecret);
+          if (current.user_id !== null) {
+            if (!user || user.id !== current.user_id) {
+              return errorResponse('내가 작성한 댓글만 삭제할 수 있습니다.', 403);
+            }
           }
+
+          await db.prepare('DELETE FROM comments WHERE id = ?').bind(commentId).run();
           return jsonResponse({ ok: true, id: commentId });
         }
 
@@ -377,9 +387,9 @@ export default {
 
           const user = await findSessionUser(request, db, sessionSecret);
           const { results: comments } = await db.prepare(`
-            SELECT comments.id, comments.post_id, comments.content, comments.created_at,
-              users.id AS user_id, users.nickname
-            FROM comments JOIN users ON users.id = comments.user_id
+            SELECT comments.id, comments.post_id, comments.user_id, comments.content, comments.created_at,
+              COALESCE(NULLIF(comments.author, ''), users.nickname, '여행자') AS author
+            FROM comments LEFT JOIN users ON users.id = comments.user_id
             WHERE comments.post_id = ? ORDER BY comments.id ASC LIMIT 200
           `).bind(postId).all();
 

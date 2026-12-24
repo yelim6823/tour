@@ -83,7 +83,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS comments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    author TEXT NOT NULL CHECK(length(author) BETWEEN 1 AND 30),
     content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 2000),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -140,6 +141,27 @@ for (const col of ['password_salt', 'password_hash']) {
   if (!postColumns.has(col)) {
     db.exec(`ALTER TABLE posts ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
   }
+}
+
+const commentColumns = new Set(db.prepare('PRAGMA table_info(comments)').all().map((column) => column.name));
+if (!commentColumns.has('author')) {
+  db.exec(`
+    CREATE TABLE comments_migration (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      author TEXT NOT NULL CHECK(length(author) BETWEEN 1 AND 30),
+      content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 2000),
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    INSERT INTO comments_migration (id, post_id, user_id, author, content, created_at, updated_at)
+      SELECT c.id, c.post_id, c.user_id, COALESCE(u.nickname, '여행자'), c.content, c.created_at, c.updated_at
+      FROM comments c LEFT JOIN users u ON u.id = c.user_id;
+    DROP TABLE comments;
+    ALTER TABLE comments_migration RENAME TO comments;
+    CREATE INDEX IF NOT EXISTS comments_post_id_created_at ON comments(post_id, id);
+  `);
 }
 
 function sendJson(response, status, payload) {
@@ -301,13 +323,14 @@ function publicPost(row, includeContent = false) {
 }
 
 function publicComment(row, currentUser) {
+  const ownerUserId = row.user_id ?? null;
   return {
     id: row.id,
     postId: row.post_id,
     content: row.content,
     createdAt: row.created_at,
-    author: row.nickname,
-    isMine: Boolean(currentUser && currentUser.id === row.user_id),
+    author: row.author || row.nickname || '여행자',
+    isMine: ownerUserId === null || Boolean(currentUser && currentUser.id === ownerUserId),
   };
 }
 
@@ -443,25 +466,33 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, { ok: true });
   }
 
-  // 5. Comments: Create
+  // 5. Comments: Create (로그인 없이도 작성 가능)
   if (path === '/api/comments' && request.method === 'POST') {
     const user = await findSessionUser(request);
-    if (!user) return sendError(response, 401, '댓글을 남기려면 먼저 로그인해 주세요.');
     const data = await readJson(request);
     const postId = parseId(String(data?.postId ?? ''));
     if (!postId) return sendError(response, 400, '게시글 번호가 올바르지 않습니다.');
     if (typeof data.content !== 'string' || !data.content.trim() || data.content.trim().length > 2000) {
       return sendError(response, 400, '댓글은 1자 이상 2,000자 이하로 입력해 주세요.');
     }
+    let author;
+    if (user) {
+      author = user.nickname;
+    } else {
+      author = typeof data.author === 'string' ? data.author.trim() : '';
+      if (!author || author.length > 30) {
+        return sendError(response, 400, '작성자 이름을 1자 이상 30자 이하로 입력해 주세요.');
+      }
+    }
     if (!db.prepare('SELECT 1 FROM posts WHERE id = ?').get(postId)) {
       return sendError(response, 404, '게시글을 찾을 수 없습니다.');
     }
-    const inserted = db.prepare('INSERT INTO comments (post_id, user_id, content) VALUES (?, ?, ?)')
-      .run(postId, user.id, data.content.trim());
+    const inserted = db.prepare('INSERT INTO comments (post_id, user_id, author, content) VALUES (?, ?, ?, ?)')
+      .run(postId, user?.id || null, author, data.content.trim());
     const comment = db.prepare(`
-      SELECT comments.id, comments.post_id, comments.content, comments.created_at,
-        users.id AS user_id, users.nickname
-      FROM comments JOIN users ON users.id = comments.user_id
+      SELECT comments.id, comments.post_id, comments.user_id, comments.content, comments.created_at,
+        COALESCE(NULLIF(comments.author, ''), users.nickname, '여행자') AS author
+      FROM comments LEFT JOIN users ON users.id = comments.user_id
       WHERE comments.id = ?
     `).get(inserted.lastInsertRowid);
     return sendJson(response, 201, { comment: publicComment(comment, user) });
@@ -470,15 +501,17 @@ async function handleApi(request, response, url) {
   // 6. Comments: Delete
   const commentMatch = path.match(/^\/api\/comments\/([^/]+)$/);
   if (commentMatch && request.method === 'DELETE') {
-    const user = await findSessionUser(request);
-    if (!user) return sendError(response, 401, '로그인이 필요합니다.');
     const commentId = parseId(commentMatch[1]);
     if (!commentId) return sendError(response, 400, '댓글 번호가 올바르지 않습니다.');
-    const result = db.prepare('DELETE FROM comments WHERE id = ? AND user_id = ?').run(commentId, user.id);
-    if (result.changes === 0) {
-      const exists = db.prepare('SELECT 1 FROM comments WHERE id = ?').get(commentId);
-      return exists ? sendError(response, 403, '내가 작성한 댓글만 삭제할 수 있습니다.') : sendError(response, 404, '댓글을 찾을 수 없습니다.');
+    const current = db.prepare('SELECT id, user_id FROM comments WHERE id = ?').get(commentId);
+    if (!current) return sendError(response, 404, '댓글을 찾을 수 없습니다.');
+    const user = await findSessionUser(request);
+    if (current.user_id !== null) {
+      if (!user || user.id !== current.user_id) {
+        return sendError(response, 403, '내가 작성한 댓글만 삭제할 수 있습니다.');
+      }
     }
+    db.prepare('DELETE FROM comments WHERE id = ?').run(commentId);
     return sendJson(response, 200, { ok: true, id: commentId });
   }
 
@@ -490,9 +523,9 @@ async function handleApi(request, response, url) {
     if (!db.prepare('SELECT 1 FROM posts WHERE id = ?').get(postId)) return sendError(response, 404, '게시글을 찾을 수 없습니다.');
     const user = await findSessionUser(request);
     const comments = db.prepare(`
-      SELECT comments.id, comments.post_id, comments.content, comments.created_at,
-        users.id AS user_id, users.nickname
-      FROM comments JOIN users ON users.id = comments.user_id
+      SELECT comments.id, comments.post_id, comments.user_id, comments.content, comments.created_at,
+        COALESCE(NULLIF(comments.author, ''), users.nickname, '여행자') AS author
+      FROM comments LEFT JOIN users ON users.id = comments.user_id
       WHERE comments.post_id = ? ORDER BY comments.id ASC LIMIT 200
     `).all(postId);
     return sendJson(response, 200, { comments: comments.map((comment) => publicComment(comment, user)) });

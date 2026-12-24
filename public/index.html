@@ -745,7 +745,7 @@
         </div>
         <div class="board-toolbar"><span>최신 글부터 보여드려요</span><span class="board-count" id="board-count">글을 불러오는 중입니다.</span></div>
         <p class="board-status" id="board-status" role="status"></p>
-        <p class="login-notice" id="board-login-notice">댓글을 남기려면 로그인해 주세요. 글 열람은 로그인 없이 가능합니다.</p>
+        <p class="login-notice" id="board-login-notice">회원가입이나 로그인 없이도 글쓰기·사진 올리기·댓글을 자유롭게 남길 수 있습니다.</p>
         <div class="post-list" id="post-list" aria-busy="true">
           <p class="post-empty">여행 게시글을 불러오고 있습니다.</p>
         </div>
@@ -868,7 +868,6 @@
           <div class="lightbox-comment-author-row" id="lightbox-comment-author-row">
             <label class="visually-hidden" for="lightbox-comment-author">작성자 이름</label>
             <input id="lightbox-comment-author" name="author" type="text" maxlength="30" autocomplete="nickname" placeholder="작성자 이름 (예: 병욱이)">
-            <button type="button" class="lightbox-login-link" id="lightbox-login-button">로그인해서 쓰기</button>
           </div>
           <label class="visually-hidden" for="lightbox-comment-content">댓글 내용</label>
           <textarea id="lightbox-comment-content" name="content" maxlength="1000" rows="2" placeholder="사진에 따뜻한 댓글을 남겨보세요." required></textarea>
@@ -933,15 +932,15 @@
     <section class="comment-section" aria-labelledby="comment-heading">
       <h3 class="comment-heading" id="comment-heading">댓글 <span id="comment-count">0</span></h3>
       <div class="comment-list" id="comment-list"><p class="comment-empty">댓글을 불러오는 중입니다.</p></div>
-      <form class="comment-compose" id="comment-form" hidden>
+      <form class="comment-compose" id="comment-form">
+        <div class="lightbox-comment-author-row" id="comment-author-row">
+          <label class="visually-hidden" for="comment-author">작성자 이름</label>
+          <input id="comment-author" name="author" type="text" maxlength="30" autocomplete="nickname" placeholder="작성자 이름 (예: 병욱이)">
+        </div>
         <label class="visually-hidden" for="comment-content">댓글 내용</label>
         <textarea id="comment-content" name="content" maxlength="2000" placeholder="여행 이야기에 댓글을 남겨보세요." required></textarea>
-        <div class="comment-compose-footer"><p class="comment-hint" id="comment-login-hint">로그인 후 댓글을 작성할 수 있습니다.</p><button class="comment-button" id="submit-comment" type="submit">댓글 등록</button></div>
+        <div class="comment-compose-footer"><p class="comment-hint" id="comment-login-hint">회원가입 없이 이름만 입력해 바로 댓글을 남길 수 있습니다.</p><button class="comment-button" id="submit-comment" type="submit">댓글 등록</button></div>
       </form>
-      <div id="comment-login-prompt" class="comment-empty" style="text-align: center; background: #faf8f2; border: 1px dashed var(--line); padding: 18px 14px; margin-top: 14px;">
-        <p style="margin: 0 0 10px; color: #586156; font-size: 13px;">댓글을 남기려면 로그인이 필요합니다.</p>
-        <button type="button" class="board-button primary" id="comment-login-button" style="min-height: 38px; padding: 7px 16px;">로그인 / 회원가입</button>
-      </div>
     </section>
     <div class="post-dialog-toolbar"><button class="board-button" id="close-post-detail" type="button">목록으로</button><button class="board-button danger" id="delete-post-button" type="button">게시글 삭제</button><button class="board-button primary" id="edit-post-button" type="button">글 수정</button></div>
   </dialog>
@@ -1528,15 +1527,15 @@
             }
           });
           accountBar.append(name, logout);
-          loginNotice.textContent = `${currentUser.nickname}님으로 로그인되었습니다. 댓글과 새 여행 이야기를 남길 수 있습니다.`;
+          loginNotice.textContent = `${currentUser.nickname}님으로 로그인되었습니다. 자유롭게 글과 댓글을 남길 수 있습니다.`;
         } else {
           const login = document.createElement('button');
           login.className = 'account-button';
           login.type = 'button';
-          login.textContent = '로그인 / 회원가입';
+          login.textContent = '로그인 (선택)';
           login.addEventListener('click', () => openAuthDialog('login'));
           accountBar.append(login);
-          loginNotice.textContent = '댓글을 남기려면 로그인해 주세요. (이메일·비밀번호·닉네임)';
+          loginNotice.textContent = '회원가입이나 로그인 없이도 글쓰기·사진 올리기·댓글을 자유롭게 남길 수 있습니다.';
         }
       } catch (error) {
         accountBar.textContent = '';
@@ -1636,14 +1635,26 @@
           if (deleteButton) deleteButton.hidden = false;
         }
         const commentForm = document.querySelector('#comment-form');
-        const commentLoginPrompt = document.querySelector('#comment-login-prompt');
+        const commentAuthorRow = document.querySelector('#comment-author-row');
+        const commentAuthorInput = document.querySelector('#comment-author');
+        const commentLoginHint = document.querySelector('#comment-login-hint');
+        if (commentForm) commentForm.hidden = false;
         if (currentUser) {
-          commentForm.hidden = false;
-          if (commentLoginPrompt) commentLoginPrompt.hidden = true;
-          document.querySelector('#comment-login-hint').textContent = `${currentUser.nickname}님으로 댓글을 남깁니다.`;
+          if (commentAuthorRow) commentAuthorRow.hidden = true;
+          if (commentAuthorInput) {
+            commentAuthorInput.required = false;
+            commentAuthorInput.value = currentUser.nickname;
+          }
+          if (commentLoginHint) commentLoginHint.textContent = `${currentUser.nickname}님으로 댓글을 남깁니다.`;
         } else {
-          commentForm.hidden = true;
-          if (commentLoginPrompt) commentLoginPrompt.hidden = false;
+          if (commentAuthorRow) commentAuthorRow.hidden = false;
+          if (commentAuthorInput) {
+            commentAuthorInput.required = true;
+            if (!commentAuthorInput.value.trim()) {
+              try { commentAuthorInput.value = window.localStorage.getItem('tour_guest_author') || ''; } catch {}
+            }
+          }
+          if (commentLoginHint) commentLoginHint.textContent = '회원가입 없이 이름만 입력해 바로 댓글을 남길 수 있습니다.';
         }
         await loadComments(currentPost.id);
         openModal(postDetailDialog);
@@ -1734,7 +1745,7 @@
           authorInput.value = currentUser.nickname;
           authorInput.readOnly = true;
         } else {
-          authorInput.value = '';
+          try { authorInput.value = window.localStorage.getItem('tour_guest_author') || ''; } catch { authorInput.value = ''; }
           authorInput.readOnly = false;
         }
       }
@@ -1805,6 +1816,9 @@
         author: document.querySelector('#post-author').value.trim(),
         content: document.querySelector('#post-content').value.trim(),
       };
+      if (!currentUser && payload.author) {
+        try { window.localStorage.setItem('tour_guest_author', payload.author); } catch {}
+      }
 
       try {
         const id = postIdInput.value;
@@ -1827,6 +1841,7 @@
     });
 
     const commentForm = document.querySelector('#comment-form');
+    const commentAuthor = document.querySelector('#comment-author');
     const commentContent = document.querySelector('#comment-content');
     const submitCommentButton = document.querySelector('#submit-comment');
 
@@ -1837,6 +1852,21 @@
         const content = commentContent.value.trim();
         if (!content) return;
 
+        const payload = {
+          postId: currentPost.id,
+          content: content,
+        };
+        if (!currentUser) {
+          const author = commentAuthor ? commentAuthor.value.trim() : '';
+          if (!author) {
+            window.alert('작성자 이름을 입력해 주세요.');
+            commentAuthor?.focus({ preventScroll: true });
+            return;
+          }
+          payload.author = author;
+          try { window.localStorage.setItem('tour_guest_author', author); } catch {}
+        }
+
         if (submitCommentButton) {
           submitCommentButton.disabled = true;
           submitCommentButton.textContent = '등록 중…';
@@ -1844,10 +1874,7 @@
         try {
           await requestBoard('/api/comments', {
             method: 'POST',
-            body: JSON.stringify({
-              postId: currentPost.id,
-              content: content,
-            }),
+            body: JSON.stringify(payload),
           });
           commentContent.value = '';
           await loadComments(currentPost.id);
@@ -2051,7 +2078,7 @@
         momentAuthorInput.value = currentUser.nickname;
         momentAuthorInput.readOnly = true;
       } else {
-        momentAuthorInput.value = '';
+        try { momentAuthorInput.value = window.localStorage.getItem('tour_guest_author') || ''; } catch { momentAuthorInput.value = ''; }
         momentAuthorInput.readOnly = false;
       }
     }
@@ -2256,7 +2283,10 @@
       } else {
         lightboxCommentAuthorRow.hidden = false;
         lightboxCommentAuthor.required = true;
-        lightboxCommentHint.textContent = '이름만 적고 바로 댓글을 남길 수 있어요.';
+        if (!lightboxCommentAuthor.value.trim()) {
+          try { lightboxCommentAuthor.value = window.localStorage.getItem('tour_guest_author') || ''; } catch {}
+        }
+        lightboxCommentHint.textContent = '회원가입 없이 이름만 적고 바로 댓글을 남길 수 있어요.';
       }
     }
 
@@ -2433,6 +2463,7 @@
             return;
           }
           payload.author = author;
+          try { window.localStorage.setItem('tour_guest_author', author); } catch {}
         }
 
         if (lightboxCommentSubmit) {
@@ -2799,6 +2830,9 @@
         if (!author) {
           momentFormError.textContent = '작성자 이름을 입력해 주세요.';
           return;
+        }
+        if (!currentUser) {
+          try { window.localStorage.setItem('tour_guest_author', author); } catch {}
         }
 
         const count = selectedMomentImages.length;
